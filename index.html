@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BA QUE ĐU CÀNG – ESCAPE 1975</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-font: 'Press Start 2P', monospace;
+            --retro-font: 'VT323', monospace;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #090d16;
+            overflow: hidden;
+            font-family: var(--pixel-font);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #1e293b 0%, #060911 100%);
+        }
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 0 4px #334155;
+            border-radius: 8px;
+            max-width: 100%;
+            max-height: 100%;
+        }
+        .pixel-text-outline {
+            text-shadow: 
+                -3px -3px 0 #000,  
+                 3px -3px 0 #000,
+                -3px  3px 0 #000,
+                 3px  3px 0 #000,
+                 0px  4px 0 #000;
+        }
+        .pixel-text-outline-sm {
+            text-shadow: 
+                -2px -2px 0 #000,  
+                 2px -2px 0 #000,
+                -2px  2px 0 #000,
+                 2px  2px 0 #000,
+                 0px  3px 0 #000;
+        }
+        .pixel-btn {
+            background: #334155;
+            border: 3px solid #000;
+            box-shadow: inset -3px -3px 0px #1e293b, inset 3px 3px 0px #64748b, 0 4px 0 #000;
+            transition: transform 0.08s, box-shadow 0.08s, background-color 0.1s;
+            cursor: pointer;
+        }
+        .pixel-btn:hover {
+            background: #475569;
+        }
+        .pixel-btn:active {
+            transform: translateY(3px);
+            box-shadow: inset -2px -2px 0px #1e293b, inset 2px 2px 0px #64748b, 0 1px 0 #000;
+        }
+        .pixel-btn-gold {
+            background: #facc15;
+            border: 4px solid #000;
+            box-shadow: inset -4px -4px 0px #ca8a04, inset 4px 4px 0px #fef08a, 0 6px 0 #000;
+            color: #000;
+            cursor: pointer;
+            transition: transform 0.08s, box-shadow 0.08s;
+        }
+        .pixel-btn-gold:hover {
+            background: #fde047;
+        }
+        .pixel-btn-gold:active {
+            transform: translateY(4px);
+            box-shadow: inset -2px -2px 0px #ca8a04, inset 2px 2px 0px #fef08a, 0 2px 0 #000;
+        }
+        .pixel-panel {
+            background: rgba(15, 23, 42, 0.95);
+            border: 4px solid #000;
+            box-shadow: inset -4px -4px 0px #090d16, inset 4px 4px 0px #334155, 0 14px 0 rgba(0,0,0,0.7);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .floating {
+            animation: float 2.2s ease-in-out infinite;
+        }
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.96); }
+        }
+        .warning-blink {
+            animation: pulse-fast 0.28s infinite;
+        }
+        .stage-chip-active {
+            background: #facc15 !important;
+            color: #000 !important;
+            border-color: #000 !important;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- HUD OVERLAY -->
+    <div id="hud" class="absolute inset-0 pointer-events-none flex flex-col justify-between p-3 sm:p-4 max-w-[960px] max-h-[540px] w-full h-full m-auto">
+        <!-- Top Bar -->
+        <div class="flex justify-between items-start w-full">
+            <!-- Top Left: Medal, Best Score & Level Selector -->
+            <div class="flex flex-col space-y-2">
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <div class="relative w-8 h-10 sm:w-10 sm:h-12 flex flex-col items-center">
+                        <div class="w-6 h-3 bg-yellow-400 border-2 border-black flex flex-col justify-evenly px-0.5">
+                            <div class="w-full h-0.5 bg-red-600"></div>
+                            <div class="w-full h-0.5 bg-red-600"></div>
+                            <div class="w-full h-0.5 bg-red-600"></div>
+                        </div>
+                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-400 border-2 border-black flex items-center justify-center -mt-1 shadow-md">
+                            <span class="text-red-700 text-xs font-bold">★</span>
+                        </div>
+                    </div>
+                    <div class="text-white text-xs sm:text-lg tracking-wider pixel-text-outline">
+                        BEST: <span id="bestScoreHud">00</span>
+                    </div>
+                </div>
+
+                <!-- Quick Level Switcher (Chủ động bấm sang level sẽ bắt đầu từ 00 điểm) -->
+                <div class="flex items-center space-x-1 pointer-events-auto">
+                    <span class="text-[9px] text-slate-300 pixel-text-outline-sm mr-1 hidden sm:inline">MÀN:</span>
+                    <button data-lv="1" class="lv-jump-btn pixel-btn px-2 py-1 text-[9px] text-white rounded stage-chip-active" title="Chơi từ Level 1: Việt Nam 1975 (00 điểm)">LV1:VN</button>
+                    <button data-lv="2" class="lv-jump-btn pixel-btn px-2 py-1 text-[9px] text-white rounded" title="Chơi từ Level 2: Vượt Biển (00 điểm)">LV2:BIỂN</button>
+                    <button data-lv="3" class="lv-jump-btn pixel-btn px-2 py-1 text-[9px] text-white rounded" title="Chơi từ Level 3: Nước Mỹ 1975 (00 điểm)">LV3:MỸ</button>
+                </div>
+            </div>
+
+            <!-- Top Center: SCORE & LEVEL PROGRESS -->
+            <div class="flex flex-col items-center">
+                <div class="text-yellow-400 text-xl sm:text-3xl md:text-4xl tracking-widest pixel-text-outline -mt-1">
+                    SCORE: <span id="currentScoreHud">00</span>
+                </div>
+                <div id="levelProgressHint" class="text-[9px] sm:text-[10px] text-amber-200 pixel-text-outline-sm mt-1">
+                    TIẾN ĐỘ: 0/10 QUA BIỂN
+                </div>
+            </div>
+
+            <!-- Top Right: Pause & Sound Mute Buttons -->
+            <div class="flex space-x-2 pointer-events-auto">
+                <button id="pauseBtn" class="pixel-btn w-9 h-9 sm:w-11 sm:h-11 rounded flex items-center justify-center text-white" title="Tạm dừng (P)">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 fill-current" viewBox="0 0 24 24">
+                        <rect x="6" y="4" width="4" height="16"/>
+                        <rect x="14" y="4" width="4" height="16"/>
+                    </svg>
+                </button>
+                <button id="muteHudBtn" class="pixel-btn w-9 h-9 sm:w-11 sm:h-11 rounded flex items-center justify-center text-white" title="Bật/Tắt Âm Thanh (M)">
+                    <span id="muteIconText" class="text-xs sm:text-sm">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Level Transition Banner -->
+        <div id="stageBanner" class="hidden self-center bg-black/80 border-4 border-yellow-400 px-6 py-3 rounded-lg text-center shadow-2xl transition-all duration-300">
+            <div id="stageBannerSub" class="text-[10px] text-amber-300 tracking-widest mb-1">CHUYỂN CẢNH</div>
+            <div id="stageBannerTitle" class="text-base sm:text-2xl text-yellow-400 pixel-text-outline">LEVEL 2: VƯỢT BIỂN</div>
+            <div id="stageBannerDesc" class="text-xs text-white mt-1" style="font-family: var(--retro-font); font-size: 1.15rem;">Coi chừng cá mập, cá voi và đại bàng săn mồi!</div>
+        </div>
+
+        <!-- Bottom Bar: Current Level Badge & Controls Hint -->
+        <div class="flex justify-between items-end w-full">
+            <div id="zoneBadge" class="bg-black/75 border-2 border-yellow-400 px-3 py-1.5 rounded text-[9px] sm:text-xs text-yellow-300 tracking-wider shadow-lg">
+                LEVEL 1: VIỆT NAM 1975
+            </div>
+            <div class="text-[9px] sm:text-[10px] text-white/80 hidden sm:block pixel-text-outline-sm">
+                [SPACE] / CLICK / CHẠM ĐỂ ĐU CÀNG BAY LÊN
+            </div>
+        </div>
+    </div>
+
+    <!-- START SCREEN MODAL -->
+    <div id="startModal" class="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-[2px] z-20 p-3">
+        <div class="pixel-panel p-4 sm:p-6 rounded-lg max-w-xl w-full text-center text-white">
+            <!-- Emblem Badge -->
+            <div class="inline-flex items-center space-x-2 bg-yellow-400 text-black text-[10px] px-3 py-1 rounded border-2 border-black mb-2 font-bold">
+                <span>🚁</span>
+                <span>ESCAPE 1975 – PARODY ARCADE</span>
+                <span>🦈</span>
+            </div>
+
+            <h1 class="text-xl sm:text-3xl text-yellow-400 pixel-text-outline mb-1 leading-snug floating">
+                BA QUE ĐU CÀNG
+            </h1>
+            <p class="text-amber-200 mb-3" style="font-family: var(--retro-font); font-size: 1.25rem;">
+                Bám chặt càng trực thăng vượt qua 3 chặng đường lịch sử đầy bất ngờ!
+            </p>
+
+            <!-- 3 Stages Breakdown -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4 text-left">
+                <div class="bg-slate-900/90 border-2 border-amber-500/80 rounded p-2.5">
+                    <div class="text-[10px] text-amber-400 font-bold mb-1">LV1: VIỆT NAM 1975</div>
+                    <p class="text-slate-300 leading-tight" style="font-family: var(--retro-font); font-size: 1rem;">
+                        Vượt qua Chợ Bến Thành, Cầu Long Biên, Bitexco, Landmark 81 & nhà cổ. (0–9 điểm)
+                    </p>
+                </div>
+                <div class="bg-slate-900/90 border-2 border-cyan-400/80 rounded p-2.5">
+                    <div class="text-[10px] text-cyan-300 font-bold mb-1">LV2: VƯỢT BIỂN</div>
+                    <p class="text-slate-300 leading-tight" style="font-family: var(--retro-font); font-size: 1rem;">
+                        60% Mỏm đá nhọn trên/dưới + 40% Cá Mập nhảy vọt lên đớp hoặc Đại Bàng bổ nhào! (10–21 điểm)
+                    </p>
+                </div>
+                <div class="bg-slate-900/90 border-2 border-red-500/80 rounded p-2.5">
+                    <div class="text-[10px] text-red-400 font-bold mb-1">LV3: ĐẾN MỸ 1975</div>
+                    <p class="text-slate-300 leading-tight" style="font-family: var(--retro-font); font-size: 1rem;">
+                        60% Cao ốc Mỹ, Cầu Cổng Vàng, Nữ Thần Tự Do + 40% Tên Lửa & Súng Bắn Xéo Góc! (22+ điểm)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Choose Starting Level -->
+            <div class="bg-slate-800/90 border-2 border-black rounded p-2.5 mb-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <span class="text-[10px] text-slate-200">CHỌN MÀN BẮT ĐẦU (ĐIỂM TỪ 00):</span>
+                <div class="flex space-x-2">
+                    <button data-start-lv="1" class="start-lv-btn pixel-btn px-3 py-1.5 rounded text-[10px] text-white stage-chip-active">LV 1: VN</button>
+                    <button data-start-lv="2" class="start-lv-btn pixel-btn px-3 py-1.5 rounded text-[10px] text-white">LV 2: BIỂN</button>
+                    <button data-start-lv="3" class="start-lv-btn pixel-btn px-3 py-1.5 rounded text-[10px] text-white">LV 3: MỸ</button>
+                </div>
+            </div>
+
+            <button id="startBtn" class="pixel-btn-gold px-8 py-3.5 rounded text-sm sm:text-base font-bold w-full">
+                ▶ START GAME (BẮT ĐẦU ĐU CÀNG)
+            </button>
+            <div class="mt-2.5 text-[9px] text-slate-400">
+                Nhấn [SPACE], Click Chuột hoặc Chạm màn hình để kéo trực thăng bay lên
+            </div>
+        </div>
+    </div>
+
+    <!-- PAUSE / SETTINGS MODAL -->
+    <div id="settingsModal" class="hidden absolute inset-0 flex items-center justify-center bg-black/70 z-30 p-4">
+        <div class="pixel-panel p-6 rounded-lg max-w-sm w-full text-center text-white">
+            <h2 class="text-lg sm:text-xl text-yellow-400 pixel-text-outline mb-5">TẠM DỪNG</h2>
+            
+            <div class="space-y-3 mb-6 text-left text-xs">
+                <div class="flex justify-between items-center bg-slate-800 p-3 rounded border-2 border-black">
+                    <span>ÂM THANH 8-BIT:</span>
+                    <button id="toggleSfxBtn" class="bg-emerald-500 text-black px-3 py-1 rounded border-2 border-black font-bold">BẬT</button>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800 p-3 rounded border-2 border-black">
+                    <span>CHẾ ĐỘ KHÓ:</span>
+                    <button id="difficultyBtn" class="bg-amber-400 text-black px-3 py-1 rounded border-2 border-black font-bold">CHUẨN</button>
+                </div>
+            </div>
+
+            <div class="flex space-x-3">
+                <button id="resumeBtn" class="pixel-btn-gold flex-1 py-3 rounded text-xs font-bold">
+                    TIẾP TỤC
+                </button>
+                <button id="restartFromPauseBtn" class="pixel-btn flex-1 py-3 rounded text-xs text-white">
+                    CHƠI LẠI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL CLEAR MODAL: chọn tiếp tục level hiện tại hoặc qua level mới -->
+    <div id="levelUpModal" class="hidden absolute inset-0 flex items-center justify-center bg-black/75 backdrop-blur-[2px] z-30 p-4">
+        <div class="pixel-panel p-5 sm:p-6 rounded-lg max-w-md w-full text-center text-white">
+            <div class="inline-block bg-emerald-500 text-black text-[10px] px-2.5 py-0.5 rounded border-2 border-black mb-1">
+                LEVEL CLEAR!
+            </div>
+            <h2 id="levelUpTitle" class="text-2xl sm:text-3xl text-yellow-400 pixel-text-outline mb-1">QUA MÀN!</h2>
+            <p id="levelUpDesc" class="text-amber-300 mb-3" style="font-family: var(--retro-font); font-size: 1.3rem;"></p>
+            <div class="bg-slate-900 border-4 border-black rounded p-3 mb-4">
+                <div class="text-[9px] text-slate-400">ĐIỂM HIỆN TẠI (GIỮ NGUYÊN)</div>
+                <div id="levelUpScore" class="text-2xl text-yellow-400 pixel-text-outline-sm">00</div>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <button id="goNextLevelBtn" class="pixel-btn-gold py-3.5 rounded text-xs sm:text-sm font-bold">
+                    ▶ QUA LEVEL TIẾP THEO
+                </button>
+                <button id="stayLevelBtn" class="pixel-btn py-3 rounded text-[10px] sm:text-xs text-amber-300">
+                    ↻ TIẾP TỤC LEVEL HIỆN TẠI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="gameOverModal" class="hidden absolute inset-0 flex items-center justify-center bg-black/75 backdrop-blur-[2px] z-30 p-4">
+        <div class="pixel-panel p-5 sm:p-6 rounded-lg max-w-md w-full text-center text-white">
+            <div class="inline-block bg-red-600 text-white text-[10px] px-2.5 py-0.5 rounded border-2 border-black mb-1">
+                MISSION FAILED
+            </div>
+            <h2 class="text-2xl sm:text-3xl text-red-500 pixel-text-outline mb-1">RỤNG CÀNG!</h2>
+            <p id="crashReasonText" class="text-amber-300 mb-4" style="font-family: var(--retro-font); font-size: 1.35rem;">
+                Bị cá mập đại dương đớp trúng chân!
+            </p>
+
+            <div class="bg-slate-900 border-4 border-black rounded p-4 mb-5 grid grid-cols-2 gap-4 items-center">
+                <div class="flex flex-col items-center border-r-2 border-slate-700 pr-2">
+                    <span class="text-[9px] text-slate-400 mb-2">DANH HIỆU</span>
+                    <div id="medalDisplay" class="w-14 h-14 rounded-full bg-amber-500 border-4 border-black flex items-center justify-center text-2xl shadow-lg">
+                        🏅
+                    </div>
+                    <span id="medalTitle" class="text-[10px] text-amber-300 mt-2 leading-tight">TÂN BINH ĐU CÀNG</span>
+                </div>
+                <div class="text-right space-y-3 pl-2">
+                    <div>
+                        <div class="text-[9px] text-slate-400">ĐIỂM ĐẠT ĐƯỢC</div>
+                        <div id="finalScoreText" class="text-xl sm:text-2xl text-yellow-400 pixel-text-outline-sm">00</div>
+                    </div>
+                    <div>
+                        <div class="text-[9px] text-slate-400">KỶ LỤC (HIGH SCORE)</div>
+                        <div id="finalBestText" class="text-xl sm:text-2xl text-white pixel-text-outline-sm">00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="restartBtn" class="pixel-btn-gold flex-1 py-3.5 rounded text-xs sm:text-sm font-bold">
+                    ↻ CHƠI LẠI TỪ ĐẦU
+                </button>
+                <button id="retrySameLevelBtn" class="pixel-btn py-3.5 px-4 rounded text-[10px] sm:text-xs text-amber-300">
+                    THỬ LẠI MÀN NÀY
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. HỆ THỐNG ÂM THANH 8-BIT TỔNG HỢP (WEB AUDIO API)
+ * Bao gồm: Tiếng cánh quạt, Nhảy, Ăn điểm, Qua màn, Cá mập táp, Đại bàng kêu,
+ * Cảnh báo tên lửa (Beep) & Tên lửa phóng (Whoosh), Nổ va chạm.
+ * ============================================================================
+ */
+class SoundSystem {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    playFlap() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(360, now + 0.085);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+    }
+
+    playRotorTick() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(62, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.04);
+
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.04);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+    }
+
+    playScore() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(587.33, now); // D5
+        osc.frequency.setValueAtTime(880, now + 0.065); // A5
+
+        gain.gain.setValueAtTime(0.13, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+    }
+
+    playLevelUp() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.19);
+        });
+    }
+
+    playSplash() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(290, now + 0.18);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+    }
+
+    playEagleScreech() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(1350, now);
+        osc.frequency.linearRampToValueAtTime(920, now + 0.22);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+    }
+
+    playMissileBeep() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(980, now);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+    }
+
+    playMissileLaunch() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+    }
+
+    playDiagonalGunShot() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 3; i++) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(320 - i * 35, now + i * 0.055);
+            osc.frequency.exponentialRampToValueAtTime(75, now + i * 0.055 + 0.05);
+            gain.gain.setValueAtTime(0.16, now + i * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.055 + 0.05);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.055);
+            osc.stop(now + i * 0.055 + 0.055);
+        }
+    }
+
+    playCrash() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.4;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(650, now);
+        filter.frequency.linearRampToValueAtTime(75, now + 0.4);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.4);
+    }
+}
+
+const sfx = new SoundSystem();
+
+/**
+ * ============================================================================
+ * 2. CẤU HÌNH TRẠNG THÁI & HỆ THỐNG 3 LEVEL
+ * - LEVEL 1: VIỆT NAM 1975 (Score 0 -> 9)
+ * - LEVEL 2: VƯỢT BIỂN (Score 10 -> 21)
+ * - LEVEL 3: ĐẾN NƯỚC MỸ 1975 (Score 22+)
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;  // 960
+const H = canvas.height; // 540
+
+const LEVEL_CONFIG = {
+    1: {
+        id: 1,
+        name: 'LEVEL 1: VIỆT NAM 1975',
+        sub: 'SÀI GÒN - HÀ NỘI 1975',
+        desc: 'Vượt qua Chợ Bến Thành, Bitexco, Landmark 81 & di tích VN!',
+        speed: 3.1,
+        gap: 174,
+        spawnInterval: 118,
+        badgeClass: 'border-yellow-400 text-yellow-300'
+    },
+    2: {
+        id: 2,
+        name: 'LEVEL 2: VƯỢT BIỂN',
+        sub: '60% MỎM ĐÁ - 40% CÁ MẬP & ĐẠI BÀNG',
+        desc: '60% Mỏm đá biển nhọn + 40% Cá Mập nhảy vọt cao & Đại Bàng bổ nhào!',
+        speed: 3.5,
+        gap: 170,
+        spawnInterval: 120,
+        badgeClass: 'border-cyan-400 text-cyan-300'
+    },
+    3: {
+        id: 3,
+        name: 'LEVEL 3: ĐẾN NƯỚC MỸ 1975',
+        sub: '60% CAO ỐC MỸ - 40% TÊN LỬA & SÚNG XÉO GÓC',
+        desc: '60% Cao ốc Mỹ, Cầu Cổng Vàng, Nữ Thần Tự Do + 40% Tên Lửa & Súng Bắn Xéo Góc!',
+        speed: 4.15,
+        gap: 154,
+        spawnInterval: 102,
+        badgeClass: 'border-red-500 text-red-300'
+    }
+};
+
+// Điểm BEST mặc định là 0 (00), chỉ ghi nhận khi người chơi lập kỷ lục mới
+let bestScore = parseInt(localStorage.getItem('baque_escape1975_best_v3') || '0', 10);
+let score = 0;
+let levelScoreOffset = 0; // Cho phép bấm chọn bất kỳ Level nào thì SCORE vẫn bắt đầu từ 0
+let currentLevel = 1;
+let selectedStartLevel = 1;
+let declinedNextLevel = 0; // Level kế tiếp mà người chơi đã chọn "ở lại" (không hỏi lại)
+let pendingNextLevel = 0;  // Level kế tiếp đang chờ người chơi quyết định
+let gameState = 'START'; // 'START', 'PLAYING', 'PAUSED', 'GAMEOVER'
+let frameCount = 0;
+let difficultyMode = 'NORMAL'; // 'EASY', 'NORMAL', 'HARD'
+
+// Danh sách thực thể trong game
+let obstacles = [];
+let seaCreatures = [];   // Cá mập nhảy vọt từ mặt biển (Level 2)
+let eagles = [];         // Đại bàng bổ nhào từ bầu trời xuống (Level 2)
+let missiles = [];       // Tên lửa phóng ngang có laser báo trước 1.2s (Level 3)
+let diagonalGuns = [];   // Súng bắn xéo góc từ dưới lên hoặc từ trên xuống báo trước 1.2s (Level 3)
+let smokeParticles = [];
+let waterSplashes = [];
+let obstacleTimer = 0;
+let nextSpawnDelayBonus = 0;
+
+// Bộ đếm đảm bảo tỉ lệ chính xác 60% công trình/mỏm đá - 40% sinh vật/vũ khí (mỗi túi 5 lượt gồm 3 tĩnh + 2 động)
+let lv2WaveBag = [];
+let lv3WaveBag = [];
+let lv2CreatureToggle = 0;
+let lv3WeaponToggle = 0;
+
+function getNextLv2WaveType() {
+    if (lv2WaveBag.length === 0) {
+        // Chu kỳ 5 đợt chuẩn: 3 đợt Mỏm Đá (60%) + 2 đợt Cá Mập/Đại Bàng (40%)
+        lv2WaveBag = ['ROCK', 'CREATURE', 'ROCK', 'CREATURE', 'ROCK'];
+        for (let i = lv2WaveBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [lv2WaveBag[i], lv2WaveBag[j]] = [lv2WaveBag[j], lv2WaveBag[i]];
+        }
+    }
+    return lv2WaveBag.pop();
+}
+
+function getNextLv3WaveType() {
+    if (lv3WaveBag.length === 0) {
+        // Chu kỳ 5 đợt chuẩn: 3 đợt Tòa Nhà Mỹ (60%) + 2 đợt Vũ Khí Tên Lửa / Súng Xéo Góc (40%)
+        lv3WaveBag = ['BUILDING', 'WEAPON', 'BUILDING', 'WEAPON', 'BUILDING'];
+        for (let i = lv3WaveBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [lv3WaveBag[i], lv3WaveBag[j]] = [lv3WaveBag[j], lv3WaveBag[i]];
+        }
+    }
+    return lv3WaveBag.pop();
+}
+
+// DOM Elements
+const bestScoreHud = document.getElementById('bestScoreHud');
+const currentScoreHud = document.getElementById('currentScoreHud');
+const levelProgressHint = document.getElementById('levelProgressHint');
+const zoneBadge = document.getElementById('zoneBadge');
+const stageBanner = document.getElementById('stageBanner');
+const stageBannerTitle = document.getElementById('stageBannerTitle');
+const stageBannerDesc = document.getElementById('stageBannerDesc');
+const startModal = document.getElementById('startModal');
+const settingsModal = document.getElementById('settingsModal');
+const gameOverModal = document.getElementById('gameOverModal');
+const levelUpModal = document.getElementById('levelUpModal');
+
+function formatScore(num) {
+    return num < 10 ? '0' + num : '' + num;
+}
+bestScoreHud.textContent = formatScore(bestScore);
+
+function registerScorePoint() {
+    score++;
+    currentScoreHud.textContent = formatScore(score);
+    sfx.playScore();
+
+    if (score > bestScore) {
+        bestScore = score;
+        bestScoreHud.textContent = formatScore(bestScore);
+        localStorage.setItem('baque_escape1975_best_v3', bestScore);
+    }
+
+    // Đủ điều kiện qua level mới -> tạm dừng game và hỏi người chơi
+    const nextLv = currentLevel + 1;
+    if (nextLv <= 3 && nextLv !== declinedNextLevel && getLevelFromProgress() >= nextLv) {
+        showLevelUpChoice(nextLv);
+    }
+    updateProgressHint();
+}
+
+function showLevelUpChoice(nextLv) {
+    pendingNextLevel = nextLv;
+    gameState = 'LEVELUP';
+    sfx.playLevelUp();
+    const cur = LEVEL_CONFIG[currentLevel];
+    const nxt = LEVEL_CONFIG[nextLv];
+    document.getElementById('levelUpTitle').textContent = 'HOÀN THÀNH ' + cur.name.split(':')[0] + '!';
+    document.getElementById('levelUpDesc').textContent = 'Màn tiếp theo – ' + nxt.name + '. ' + nxt.desc;
+    document.getElementById('levelUpScore').textContent = formatScore(score);
+    document.getElementById('stayLevelBtn').textContent = '↻ TIẾP TỤC ' + cur.name.split(':')[0];
+    document.getElementById('goNextLevelBtn').textContent = '▶ QUA ' + nxt.name.split(':')[0];
+    levelUpModal.classList.remove('hidden');
+}
+
+function resolveLevelUp(goNext) {
+    if (gameState !== 'LEVELUP') return;
+    levelUpModal.classList.add('hidden');
+    if (goNext) {
+        currentLevel = pendingNextLevel;
+        showLevelBanner(currentLevel);
+    } else {
+        declinedNextLevel = pendingNextLevel;
+    }
+    pendingNextLevel = 0;
+    obstacleTimer = 40; // chừa khoảng thở trước chướng ngại kế tiếp
+    helicopter.vy = 0;
+    gameState = 'PLAYING';
+    helicopter.flap();
+    updateProgressHint();
+}
+
+/**
+ * ============================================================================
+ * 3. ĐỐI TƯỢNG TRỰC THĂNG UH-1 & 3 NHÂN VẬT ĐU CÀNG NỐI ĐUÔI NHAU
+ * ============================================================================
+ */
+const helicopter = {
+    x: 200,
+    y: 205,
+    vy: 0,
+    gravity: 0.34,
+    jumpStrength: -6.6,
+    rotation: 0,
+    swingAngle: 0,
+    swingVel: 0,
+    legKickPhase: 0,
+    rotorPhase: 0,
+    emotion: 'NORMAL', // 'NORMAL', 'STARTLED', 'CRASHED'
+    emotionTimer: 0,
+
+    reset() {
+        this.x = 200;
+        this.y = 195;
+        this.vy = 0;
+        this.rotation = 0;
+        this.swingAngle = 0.16;
+        this.swingVel = 0;
+        this.emotion = 'NORMAL';
+        this.emotionTimer = 0;
+    },
+
+    setEmotion(type, durationFrames = 60) {
+        if (this.emotion === 'CRASHED') return;
+        this.emotion = type;
+        this.emotionTimer = durationFrames;
+    },
+
+    flap() {
+        this.vy = this.jumpStrength;
+        // Quán tính giật ngược chân người đu càng khi trực thăng vọt lên
+        this.swingVel -= 0.095;
+        this.legKickPhase += 1.5;
+        sfx.playFlap();
+
+        // Xả khói động cơ
+        for (let i = 0; i < 4; i++) {
+            smokeParticles.push({
+                x: this.x - 40 + (Math.random() * 8 - 4),
+                y: this.y - 16 + (Math.random() * 6 - 3),
+                vx: -2.0 - Math.random() * 1.5,
+                vy: -0.7 - Math.random() * 1.0,
+                size: 7 + Math.random() * 7,
+                color: 'rgba(30, 41, 59,',
+                alpha: 0.75
+            });
+        }
+    },
+
+    update() {
+        if (this.emotionTimer > 0) {
+            this.emotionTimer--;
+            if (this.emotionTimer === 0 && this.emotion !== 'CRASHED') {
+                this.emotion = 'NORMAL';
+            }
+        }
+
+        if (gameState === 'START') {
+            this.y = 195 + Math.sin(frameCount * 0.06) * 10;
+            this.rotation = Math.sin(frameCount * 0.04) * 0.03;
+            this.swingAngle = Math.sin(frameCount * 0.08) * 0.22;
+            this.legKickPhase += 0.18;
+            this.rotorPhase += 0.65;
+            return;
+        }
+
+        // Vật lý rơi
+        this.vy += this.gravity;
+        if (this.vy > 8.6) this.vy = 8.6;
+        this.y += this.vy;
+
+        // Góc chúi mũi trực thăng
+        const targetRot = Math.min(Math.PI / 6, Math.max(-Math.PI / 8, this.vy * 0.042));
+        this.rotation += (targetRot - this.rotation) * 0.22;
+
+        // Vật lý con lắc cho nhân vật đu càng
+        const springForce = -0.045 * (this.swingAngle - 0.18);
+        this.swingVel += springForce;
+        this.swingVel *= 0.90;
+        this.swingAngle += this.swingVel;
+        this.swingAngle = Math.max(-0.6, Math.min(0.8, this.swingAngle));
+
+        this.legKickPhase += 0.25;
+        this.rotorPhase += 0.85;
+
+        if (frameCount % 9 === 0) {
+            sfx.playRotorTick();
+        }
+
+        // Khói ống xả định kỳ
+        if (frameCount % 5 === 0) {
+            smokeParticles.push({
+                x: this.x - 36,
+                y: this.y - 16,
+                vx: -2.2 - Math.random(),
+                vy: -0.5 - Math.random() * 0.6,
+                size: 6 + Math.random() * 5,
+                color: 'rgba(30, 41, 59,',
+                alpha: 0.55
+            });
+        }
+
+        // Chạm mặt đất / mặt biển
+        if (this.y + 68 >= H - 26) {
+            this.y = H - 94;
+            const groundMsg = currentLevel === 2
+                ? 'Rơi tõm xuống biển làm mồi cho cá mập!'
+                : 'Rơi tự do chạm đất!';
+            triggerGameOver(groundMsg);
+        }
+        // Chạm trần
+        if (this.y - 34 <= 0) {
+            this.y = 34;
+            this.vy = 1.2;
+        }
+    },
+
+    getHitboxes() {
+        // Hitbox nhân từ (Forgiving hitbox) để người chơi dễ luồn lách
+        return [
+            {
+                // Thân trực thăng
+                x: this.x - 42,
+                y: this.y - 15,
+                w: 86,
+                h: 30
+            },
+            {
+                // Nhân vật chính mặc áo 3 que đu càng bên dưới
+                x: this.x - 18 - Math.sin(this.swingAngle) * 16,
+                y: this.y + 16,
+                w: 32,
+                h: 46
+            }
+        ];
+    },
+
+    draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+
+        // =====================================================
+        // A. VẼ THÂN TRỰC THĂNG QUÂN SỰ UH-1 & CÁNH QUẠT
+        // =====================================================
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#000';
+
+        // 1. Đuôi trực thăng & cánh quạt đuôi
+        ctx.fillStyle = '#3f6212'; // Xanh rêu quân sự
+        ctx.beginPath();
+        ctx.moveTo(-26, -6);
+        ctx.lineTo(-76, -14);
+        ctx.lineTo(-82, -26);
+        ctx.lineTo(-72, -26);
+        ctx.lineTo(-65, -10);
+        ctx.lineTo(-26, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ngôi sao nhỏ trên đuôi
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-52, -7, 5, 5);
+
+        // Cánh quạt đuôi xoay tít
+        ctx.save();
+        ctx.translate(-77, -22);
+        ctx.rotate(this.rotorPhase * 1.6);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-10, -2, 20, 4);
+        ctx.fillRect(-2, -10, 4, 20);
+        ctx.restore();
+
+        // 2. Càng đáp trực thăng (Skids) phía dưới để nhân vật bám vào
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        // Hai thanh chống đứng
+        ctx.moveTo(-16, 12); ctx.lineTo(-16, 24);
+        ctx.moveTo(18, 12);  ctx.lineTo(18, 24);
+        // Thanh ngang càng trực thăng cong mũi
+        ctx.moveTo(-32, 24);
+        ctx.lineTo(34, 24);
+        ctx.quadraticCurveTo(42, 24, 44, 18);
+        ctx.stroke();
+
+        // 3. Thân Cabin chính UH-1
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#000';
+        ctx.fillStyle = '#4d7c0f';
+        ctx.beginPath();
+        ctx.roundRect(-32, -16, 72, 30, [8, 18, 10, 8]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Ống xả động cơ trên nóc
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-24, -22, 18, 6);
+        ctx.strokeRect(-24, -22, 18, 6);
+
+        // Cửa kính buồng lái phía trước
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(16, -13);
+        ctx.lineTo(35, -13);
+        ctx.quadraticCurveTo(40, -2, 38, 4);
+        ctx.lineTo(16, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Phi công ngồi trong buồng lái
+        ctx.fillStyle = '#fdba74';
+        ctx.fillRect(20, -8, 9, 9);
+        ctx.strokeRect(20, -8, 9, 9);
+        ctx.fillStyle = '#111827'; // Kính râm phi công
+        ctx.fillRect(24, -6, 6, 3);
+
+        // Cửa sổ hông trực thăng
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-22, -9, 10, 10);
+        ctx.strokeRect(-22, -9, 10, 10);
+        ctx.fillRect(-8, -9, 10, 10);
+        ctx.strokeRect(-8, -9, 10, 10);
+
+        // 4. Trục & Cánh quạt chính phía trên
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-1, -28, 6, 12);
+        ctx.strokeRect(-1, -28, 6, 12);
+
+        const bladeScale = Math.cos(this.rotorPhase);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+        ctx.fillRect(-68 * Math.abs(bladeScale) - 12, -30, (136 * Math.abs(bladeScale)) + 24, 4);
+        ctx.strokeRect(-68 * Math.abs(bladeScale) - 12, -30, (136 * Math.abs(bladeScale)) + 24, 4);
+
+        // =====================================================
+        // B. VẼ 3 NHÂN VẬT ĐU CÀNG NỐI ĐUÔI NHAU (SÁT HÌNH DEMO + ÁO VÀNG 3 QUE)
+        // =====================================================
+        ctx.save();
+        ctx.translate(4, 24); // Điểm bám trên càng trực thăng
+        ctx.rotate(this.swingAngle);
+
+        // Người thứ 3 (dưới cùng - mặc áo tím/vàng 3 que bám vào chân người trên)
+        drawSideClinger(ctx, -18, 28, '#a855f7', '#1e293b', this.legKickPhase + 2.1);
+        // Người thứ 2 (bên cạnh - mặc áo xanh bám càng)
+        drawSideClinger(ctx, 11, 6, '#38bdf8', '#1e3a8a', this.legKickPhase + 1.1);
+        // NHÂN VẬT CHÍNH Ở CHÍNH GIỮA (Mặc áo vàng tươi có 3 sọc đỏ "ba que" nổi bật)
+        drawMainBaQueSoldier(ctx, -4, 0, this.legKickPhase, this.emotion);
+
+        ctx.restore();
+        ctx.restore();
+    }
+};
+
+/**
+ * Vẽ Nhân Vật Chính: Người lính đu càng mặc áo vàng có biểu tượng 3 que đỏ chính giữa,
+ * chân đạp gió liên tục và khuôn mặt biểu cảm hài hước.
+ */
+function drawMainBaQueSoldier(ctx, x, y, kickPhase, emotion) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+
+    // 1. Hai tay vươn lên nắm chặt càng trực thăng
+    ctx.fillStyle = '#fdba74';
+    ctx.fillRect(-7, -3, 5, 10);
+    ctx.strokeRect(-7, -3, 5, 10);
+    ctx.fillRect(6, -3, 5, 10);
+    ctx.strokeRect(6, -3, 5, 10);
+
+    // 2. Đầu & Mũ / Tóc Cartoon hài hước
+    ctx.fillStyle = '#fdba74';
+    ctx.fillRect(-7, 5, 18, 14);
+    ctx.strokeRect(-7, 5, 18, 14);
+
+    // Tóc đen dựng đứng vì gió thổi
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-8, 2, 19, 4);
+    ctx.fillRect(-8, 5, 3, 6);
+
+    // Giọt mồ hôi hột khi đang đu càng
+    if (frameCount % 30 < 18) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-12, 7, 3, 5);
+    }
+
+    // Biểu cảm khuôn mặt theo tình huống (Bình thường / Giật mình / Va chạm)
+    if (emotion === 'CRASHED') {
+        // Mắt chữ X khi thua
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(2, 8); ctx.lineTo(6, 12);
+        ctx.moveTo(6, 8); ctx.lineTo(2, 12);
+        ctx.stroke();
+        // Miệng méo
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(1, 14, 6, 3);
+    } else if (emotion === 'STARTLED') {
+        // Mắt trợn tròn trắng dã khi thấy Cá Mập / Tên Lửa
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(1, 7, 6, 6);
+        ctx.strokeRect(1, 7, 6, 6);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(3, 9, 2, 2);
+        // Miệng la hét lớn
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(1, 13, 7, 5);
+        ctx.strokeRect(1, 13, 7, 5);
+        // Dấu chấm than trên đầu
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 14px monospace';
+        ctx.fillText('!', 14, 6);
+    } else {
+        // Biểu cảm nhe răng căng thẳng hài hước lúc đang đu
+        ctx.fillStyle = '#000';
+        ctx.fillRect(3, 8, 3, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(1, 13, 7, 4);
+        ctx.strokeRect(1, 13, 7, 4);
+    }
+
+    // 3. THÂN ÁO MÀU VÀNG NỔI BẬT VỚI BIỂU TƯỢNG 3 QUE ĐỎ CHÍNH GIỮA
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+    ctx.fillStyle = '#facc15'; // Nền áo vàng tươi
+    ctx.fillRect(-8, 19, 20, 17);
+    ctx.strokeRect(-8, 19, 20, 17);
+
+    // Vẽ 3 sọc đỏ ngang rõ nét ở chính giữa ngực và lưng áo (Biểu tượng 3 que)
+    ctx.fillStyle = '#dc2626'; // Đỏ tươi
+    ctx.fillRect(-5, 23, 14, 2.2);
+    ctx.fillRect(-5, 26.8, 14, 2.2);
+    ctx.fillRect(-5, 30.6, 14, 2.2);
+
+    // 4. Hai chân đung đưa đạp gió liên tục
+    const leftLegY = Math.sin(kickPhase) * 3.5;
+    const rightLegY = -Math.sin(kickPhase) * 3.5;
+
+    // Quần lính
+    ctx.fillStyle = '#3f6212';
+    ctx.fillRect(-7, 36, 7, 9 + leftLegY);
+    ctx.strokeRect(-7, 36, 7, 9 + leftLegY);
+    ctx.fillRect(3, 36, 7, 9 + rightLegY);
+    ctx.strokeRect(3, 36, 7, 9 + rightLegY);
+
+    // Giày bốt đen
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-8, 44 + leftLegY, 8, 4);
+    ctx.fillRect(3, 44 + rightLegY, 8, 4);
+
+    ctx.restore();
+}
+
+function drawSideClinger(ctx, offsetX, offsetY, shirtColor, pantsColor, phase) {
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+
+    // Tay bám
+    ctx.fillStyle = '#fdba74';
+    ctx.fillRect(-2, -2, 4, 7);
+    ctx.strokeRect(-2, -2, 4, 7);
+    // Đầu
+    ctx.fillRect(-4, 4, 11, 9);
+    ctx.strokeRect(-4, 4, 11, 9);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-5, 2, 12, 3);
+    // Áo vàng 3 sọc nhỏ đồng bộ
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(-4, 13, 10, 11);
+    ctx.strokeRect(-4, 13, 10, 11);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-2, 15.5, 6, 1.5);
+    ctx.fillRect(-2, 18, 6, 1.5);
+    ctx.fillRect(-2, 20.5, 6, 1.5);
+
+    // Chân đạp
+    const kick = Math.cos(phase) * 2.5;
+    ctx.fillStyle = pantsColor;
+    ctx.fillRect(-4, 24, 5, 7 + kick);
+    ctx.strokeRect(-4, 24, 5, 7 + kick);
+    ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 4. HỆ THỐNG CHƯỚNG NGẠI VẬT & MỐI NGUY HIỂM THEO TỪNG LEVEL
+ * ============================================================================
+ */
+function getLevelFromProgress() {
+    // Tính điểm tiến trình tổng dựa vào levelScoreOffset:
+    // - Bắt đầu từ LV1 (offset = 0): 0..9 -> LV1, 10..21 -> LV2, 22+ -> LV3
+    // - Chủ động chọn LV2 (offset = 10, score bắt đầu từ 0): 0..11 -> LV2, 12+ -> LV3
+    // - Chủ động chọn LV3 (offset = 22, score bắt đầu từ 0): luôn ở LV3
+    const effectiveProgress = score + levelScoreOffset;
+    if (effectiveProgress >= 22) return 3;
+    if (effectiveProgress >= 10) return 2;
+    return 1;
+}
+
+function showLevelBanner(lv) {
+    const cfg = LEVEL_CONFIG[lv];
+    stageBannerTitle.textContent = cfg.name;
+    stageBannerDesc.textContent = cfg.desc;
+    stageBanner.classList.remove('hidden');
+
+    zoneBadge.textContent = cfg.name;
+    zoneBadge.className = `bg-black/75 border-2 ${cfg.badgeClass} px-3 py-1.5 rounded text-[9px] sm:text-xs tracking-wider shadow-lg`;
+
+    // Highlight nút level trên HUD
+    document.querySelectorAll('.lv-jump-btn').forEach(btn => {
+        if (parseInt(btn.dataset.lv, 10) === lv) {
+            btn.classList.add('stage-chip-active');
+        } else {
+            btn.classList.remove('stage-chip-active');
+        }
+    });
+
+    setTimeout(() => {
+        stageBanner.classList.add('hidden');
+    }, 2600);
+}
+
+function updateProgressHint() {
+    const effectiveProgress = score + levelScoreOffset;
+    if (currentLevel === 1) {
+        const target = 10 - levelScoreOffset;
+        levelProgressHint.textContent = score >= target
+            ? `LV1 VIỆT NAM: ĐÃ ĐỦ ĐIỂM QUA BIỂN (ĐANG Ở LẠI LV1)`
+            : `LV1 VIỆT NAM: ${score}/${target} ĐIỂM QUA BIỂN`;
+    } else if (currentLevel === 2) {
+        const remain = Math.max(0, 22 - effectiveProgress);
+        levelProgressHint.textContent = remain === 0
+            ? `LV2 VƯỢT BIỂN – ĐÃ ĐỦ ĐIỂM QUA MỸ (ĐANG Ở LẠI LV2)`
+            : `LV2 VƯỢT BIỂN (60% ĐÁ / 40% CÁ MẬP & ĐẠI BÀNG) – CÒN ${remain}Đ QUA MỸ`;
+    } else {
+        levelProgressHint.textContent = `LV3 NƯỚC MỸ (60% CAO ỐC / 40% TÊN LỬA & SÚNG XÉO GÓC)`;
+    }
+}
+
+function spawnStageObstacle() {
+    const cfg = LEVEL_CONFIG[currentLevel];
+    const diffGapMod = difficultyMode === 'EASY' ? 22 : (difficultyMode === 'HARD' ? -16 : 0);
+    const gap = Math.max(138, cfg.gap + diffGapMod);
+
+    const minTop = 72;
+    const maxTop = H - 96 - gap;
+    const topHeight = Math.floor(minTop + Math.random() * (maxTop - minTop));
+
+    if (currentLevel === 1) {
+        // LEVEL 1: Các di tích & tòa nhà đặc trưng Việt Nam (Chợ Bến Thành, Bitexco, Landmark 81, Tháp cổ)
+        const vnTypes = ['BENTHANH', 'BITEXCO', 'LANDMARK81', 'VN_CLOCKTOWER'];
+        const topType = vnTypes[(score + obstacles.length) % vnTypes.length];
+        const bottomType = vnTypes[(score + obstacles.length + 1) % vnTypes.length];
+
+        obstacles.push({
+            x: W + 40,
+            width: 96,
+            topHeight,
+            bottomY: topHeight + gap,
+            bottomHeight: H - (topHeight + gap),
+            topType,
+            bottomType,
+            label: 'Công trình Việt Nam 1975',
+            passed: false
+        });
+
+    } else if (currentLevel === 2) {
+        // LEVEL 2 – VƯỢT BIỂN (10–21 điểm):
+        // Chính xác 60% Mỏm Đá trên/dưới + 40% Cá Mập nhảy vọt từ mặt nước hoặc Đại Bàng bổ nhào từ bầu trời
+        const lastObs = obstacles[obstacles.length - 1];
+        const farEnoughFromRock = !lastObs || (W + 40 - (lastObs.x + lastObs.width) >= 320);
+        const waveType = getNextLv2WaveType();
+
+        if (waveType === 'CREATURE' && seaCreatures.length === 0 && eagles.length === 0 && farEnoughFromRock) {
+            nextSpawnDelayBonus = 34; // Giữ khoảng cách thông thoáng với mỏm đá kế tiếp
+            lv2CreatureToggle = (lv2CreatureToggle + 1) % 2;
+
+            // Luân phiên hoặc ngẫu nhiên giữa Cá Mập nhảy vọt từ dưới mặt nước lên đớp và Đại Bàng bổ nhào từ bầu trời xuống
+            if (lv2CreatureToggle === 1 || Math.random() < 0.55) {
+                const gravity = 0.28;
+                const startY = H - 30;
+                // Cá mập nhảy vọt cao lên nửa trên màn hình (peakY ~ 118px - 170px)
+                const targetPeakY = Math.floor(H * (0.22 + Math.random() * 0.09));
+                const jumpHeight = startY - targetPeakY;
+                const initialVy = -Math.sqrt(2 * gravity * jumpHeight);
+
+                seaCreatures.push({
+                    x: W + 110,
+                    y: startY,
+                    startY: startY,
+                    peakY: targetPeakY,
+                    vy: initialVy,
+                    gravity: gravity,
+                    type: 'SHARK',
+                    triggered: false,
+                    passed: false
+                });
+            } else {
+                // Đại Bàng bổ nhào từ bầu trời xuống
+                eagles.push({
+                    x: W + 120,
+                    y: 26,
+                    vx: -(cfg.speed + 1.5),
+                    vy: 1.5,
+                    wingPhase: 0,
+                    warned: false,
+                    passed: false
+                });
+            }
+        } else {
+            // 60% Chướng ngại vật là Mỏm Đá biển nhọn trên/dưới
+            nextSpawnDelayBonus = 0;
+            obstacles.push({
+                x: W + 40,
+                width: 92,
+                topHeight,
+                bottomY: topHeight + gap,
+                bottomHeight: H - (topHeight + gap),
+                topType: 'SEA_ROCK',
+                bottomType: 'SEA_ROCK',
+                label: 'Mỏm đá biển nhọn',
+                passed: false
+            });
+        }
+
+    } else if (currentLevel === 3) {
+        // LEVEL 3 – ĐẾN NƯỚC MỸ 1975 (22+ điểm):
+        // Chính xác 60% Tòa cao ốc Mỹ, Cầu Cổng Vàng, Tượng Nữ Thần Tự Do
+        // + 40% còn lại là Tên Lửa phóng tới (cảnh báo laser & còi 1.2s) HOẶC Súng Bắn Xéo Góc từ dưới lên / từ trên xuống
+        const lastObs = obstacles[obstacles.length - 1];
+        const farEnoughFromBuilding = !lastObs || (W + 40 - (lastObs.x + lastObs.width) >= 250);
+        const waveType = getNextLv3WaveType();
+        const weaponActive = missiles.length > 0 || diagonalGuns.length > 0;
+
+        if (waveType === 'WEAPON' && !weaponActive && farEnoughFromBuilding) {
+            nextSpawnDelayBonus = 32; // Tạo khoảng trống để người chơi kịp nhìn laser 1.2s và né vũ khí
+            lv3WeaponToggle = (lv3WeaponToggle + 1) % 2;
+
+            if (lv3WeaponToggle === 0) {
+                // CƠ CHẾ 1: Tên Lửa phóng tới có đèn laser & còi báo động trước 1.2 giây (72 frames)
+                const targetY = Math.max(85, Math.min(H - 125, helicopter.y + (Math.random() * 70 - 35)));
+                missiles.push({
+                    state: 'WARNING',
+                    warningTimer: 72, // 1.2 giây cảnh báo (72 frames @ 60fps)
+                    x: W + 30,
+                    y: targetY,
+                    vx: -(cfg.speed + 5.4),
+                    vy: 0,
+                    w: 58,
+                    h: 20,
+                    passed: false
+                });
+                helicopter.setEmotion('STARTLED', 90);
+                sfx.playMissileBeep();
+            } else {
+                // CƠ CHẾ 2: Súng Bắn Xéo Góc từ dưới lên (BOTTOM_UP) hoặc từ trên xuống (TOP_DOWN)
+                const fromBottom = Math.random() < 0.5;
+                const turretX = W - 135;
+                const turretY = fromBottom ? H - 56 : 42;
+
+                // Điểm giao cắt đường bay của trực thăng để tạo góc bắn xéo rõ ràng
+                const aimX = helicopter.x + 25;
+                const aimY = fromBottom
+                    ? Math.max(95, Math.min(H * 0.52, helicopter.y - 20))
+                    : Math.max(H * 0.48, Math.min(H - 95, helicopter.y + 30));
+
+                const angle = Math.atan2(aimY - turretY, aimX - turretX);
+                const projSpeed = 10.5;
+
+                diagonalGuns.push({
+                    state: 'WARNING',
+                    warningTimer: 72, // 1.2 giây cảnh báo đường đạn xéo góc
+                    fromBottom,
+                    turretX,
+                    turretY,
+                    aimX,
+                    aimY,
+                    angle,
+                    vx: Math.cos(angle) * projSpeed,
+                    vy: Math.sin(angle) * projSpeed,
+                    bullets: [],
+                    passed: false
+                });
+                helicopter.setEmotion('STARTLED', 90);
+                sfx.playMissileBeep();
+            }
+        } else {
+            // 60% Các tòa cao ốc chọc trời, Cầu Cổng Vàng, Tượng Nữ Thần Tự Do
+            nextSpawnDelayBonus = 0;
+            const usTypes = ['EMPIRESTATE', 'GOLDENGATE', 'LIBERTY', 'US_SKYSCRAPER'];
+            const topType = usTypes[(score + obstacles.length) % usTypes.length];
+            const bottomType = usTypes[(score + obstacles.length + 2) % usTypes.length];
+
+            obstacles.push({
+                x: W + 40,
+                width: 94,
+                topHeight,
+                bottomY: topHeight + gap,
+                bottomHeight: H - (topHeight + gap),
+                topType,
+                bottomType,
+                label: 'Cao ốc nước Mỹ 1975',
+                passed: false
+            });
+        }
+    }
+}
+
+/**
+ * ============================================================================
+ * 5. HÀM VẼ CÔNG TRÌNH, MỎM ĐÁ BIỂN, CÁ MẬP, ĐẠI BÀNG, TÊN LỬA & SÚNG XÉO GÓC
+ * ============================================================================
+ */
+function drawLandmarkBuilding(ctx, type, x, y, width, height, isTop) {
+    ctx.save();
+    if (isTop) {
+        ctx.translate(x + width / 2, y + height);
+        ctx.scale(1, -1);
+        renderBuildingArt(ctx, type, -width / 2, 0, width, height);
+    } else {
+        ctx.translate(x + width / 2, y);
+        renderBuildingArt(ctx, type, -width / 2, 0, width, height);
+    }
+    ctx.restore();
+}
+
+function renderBuildingArt(ctx, type, bx, by, w, h) {
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#000';
+
+    if (type === 'SEA_ROCK') {
+        // =====================================================
+        // MỎM ĐÁ BIỂN NHỌN (LEVEL 2: VƯỢT BIỂN)
+        // =====================================================
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(bx - 10, h);
+        ctx.lineTo(bx + 4, h * 0.45);
+        ctx.lineTo(bx + 18, 12);
+        ctx.lineTo(bx + w / 2, 0);
+        ctx.lineTo(bx + w - 16, 16);
+        ctx.lineTo(bx + w - 4, h * 0.55);
+        ctx.lineTo(bx + w + 10, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Mảng đá tối và rêu xanh bám trên đá
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(bx + w / 2, 0);
+        ctx.lineTo(bx + w - 16, 16);
+        ctx.lineTo(bx + w + 8, h);
+        ctx.lineTo(bx + w / 2, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rêu biển xanh
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(bx + 16, 22, 18, 8);
+        ctx.fillRect(bx + w - 34, 42, 16, 8);
+        return;
+    }
+
+    if (type === 'BENTHANH') {
+        // CHỢ BẾN THÀNH (LEVEL 1)
+        const towerW = w * 0.68;
+        const towerH = Math.min(110, h * 0.55);
+        const bodyY = towerH;
+        const bodyH = Math.max(20, h - towerH);
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(bx - 12, bodyY, w + 24, bodyH);
+        ctx.strokeRect(bx - 12, bodyY, w + 24, bodyH);
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.moveTo(bx - 18, bodyY + 12);
+        ctx.lineTo(bx + w / 2, bodyY - 12);
+        ctx.lineTo(bx + w + 18, bodyY + 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(bx + (w - towerW) / 2, 18, towerW, towerH - 18);
+        ctx.strokeRect(bx + (w - towerW) / 2, 18, towerW, towerH - 18);
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(bx + (w - towerW) / 2 - 8, 20);
+        ctx.lineTo(bx + w / 2, 0);
+        ctx.lineTo(bx + (w + towerW) / 2 + 8, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Mặt đồng hồ
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx + w / 2, 44, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(bx + 6, 64, w - 12, 13);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('CHỢ BẾN THÀNH', bx + w / 2, 73);
+
+    } else if (type === 'VN_CLOCKTOWER' || type === 'VN_APARTMENT') {
+        // DI TÍCH & NHÀ TẬP THỂ CỔ VIỆT NAM NĂM 1975
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(bx + 6, 16, w - 12, h - 16);
+        ctx.strokeRect(bx + 6, 16, w - 12, h - 16);
+
+        // Mái ngói cổ điển
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.moveTo(bx - 4, 20);
+        ctx.lineTo(bx + 12, 0);
+        ctx.lineTo(bx + w - 12, 0);
+        ctx.lineTo(bx + w + 4, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Các ô cửa chớp gỗ xanh đặc trưng thập niên 70
+        ctx.fillStyle = '#15803d';
+        for (let wy = 32; wy < h - 16; wy += 26) {
+            ctx.fillRect(bx + 16, wy, 16, 16);
+            ctx.strokeRect(bx + 16, wy, 16, 16);
+            ctx.fillRect(bx + w - 32, wy, 16, 16);
+            ctx.strokeRect(bx + w - 32, wy, 16, 16);
+        }
+
+    } else if (type === 'BITEXCO') {
+        // THÁP BITEXCO (Có sân đỗ trực thăng nhô ra giống hình Demo)
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(bx + 12, h);
+        ctx.lineTo(bx + 18, 12);
+        ctx.quadraticCurveTo(bx + w / 2, -4, bx + w - 14, 18);
+        ctx.lineTo(bx + w - 8, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const padY = Math.min(58, h * 0.35);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(bx - 16, padY, 34, 8);
+        ctx.strokeRect(bx - 16, padY, 34, 8);
+
+    } else if (type === 'LANDMARK81') {
+        // TÒA THÁP LANDMARK 81 (Khối ống kính xanh vươn cao giống hình Demo)
+        ctx.fillStyle = '#0ea5e9';
+        ctx.fillRect(bx + 10, 42, w - 20, Math.max(10, h - 42));
+        ctx.strokeRect(bx + 10, 42, w - 20, Math.max(10, h - 42));
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(bx + 20, 20, w - 40, Math.max(10, h - 20));
+        ctx.strokeRect(bx + 20, 20, w - 40, Math.max(10, h - 20));
+
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(bx + w / 2 - 10, 6, 20, Math.max(10, h - 6));
+        ctx.strokeRect(bx + w / 2 - 10, 6, 20, Math.max(10, h - 6));
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(bx + w / 2 - 2, 0, 4, 8);
+
+    } else if (type === 'EMPIRESTATE' || type === 'US_SKYSCRAPER') {
+        // CAO ỐC CHỌC TRỜI NƯỚC MỸ 1975 (EMPIRE STATE)
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(bx + w / 2 - 2, 0, 4, 20);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(bx + w / 2 - 9, 20, 18, 16);
+        ctx.strokeRect(bx + w / 2 - 9, 20, 18, 16);
+
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(bx + 10, 36, w - 20, Math.max(10, h - 36));
+        ctx.strokeRect(bx + 10, 36, w - 20, Math.max(10, h - 36));
+
+        // Cửa sổ vàng sáng rực ban đêm ở Mỹ
+        ctx.fillStyle = '#fef08a';
+        for (let wy = 46; wy < h - 14; wy += 18) {
+            for (let wx = bx + 18; wx < bx + w - 22; wx += 14) {
+                ctx.fillRect(wx, wy, 6, 9);
+            }
+        }
+
+    } else if (type === 'GOLDENGATE') {
+        // TRỤ CẦU CỔNG VÀNG MỸ
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(bx + 12, 4, 16, h - 4);
+        ctx.strokeRect(bx + 12, 4, 16, h - 4);
+        ctx.fillRect(bx + w - 28, 4, 16, h - 4);
+        ctx.strokeRect(bx + w - 28, 4, 16, h - 4);
+        for (let gy = 18; gy < h - 20; gy += 36) {
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillRect(bx + 28, gy, w - 56, 12);
+            ctx.strokeRect(bx + 28, gy, w - 56, 12);
+        }
+
+    } else if (type === 'LIBERTY') {
+        // TƯỢNG NỮ THẦN TỰ DO MỸ
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(bx + w / 2 - 14, 6, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(bx + w / 2 - 18, 12, 9, 26);
+        ctx.strokeRect(bx + w / 2 - 18, 12, 9, 26);
+
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(bx + w / 2 - 8, 22, 18, 16);
+        ctx.strokeRect(bx + w / 2 - 8, 22, 18, 16);
+
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(bx + 16, 38, w - 32, Math.max(12, h - 38));
+        ctx.strokeRect(bx + 16, 38, w - 32, Math.max(12, h - 38));
+    }
+}
+
+/**
+ * Vẽ Cá Mập hoặc Cá Voi nhảy lên đớp ở Level 2
+ */
+function drawSeaCreature(ctx, sc) {
+    // Vẽ cảnh báo bọt sóng sủi tăm & vạch báo độ cao đỉnh nhảy trước và trong khi cá lao lên
+    if (!sc.triggered || sc.vy < 0) {
+        ctx.save();
+        const warnX = Math.min(W - 80, Math.max(65, sc.x));
+        const peakY = sc.peakY || 145;
+
+        // Đường kẻ đứt nét thẳng đứng chỉ rõ độ cao tối đa mà cá sẽ phóng lên tới
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.6)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(sc.x, H - 48);
+        ctx.lineTo(sc.x, peakY);
+        ctx.stroke();
+
+        // Thanh ngang đánh dấu đỉnh nhảy (APEX) để người chơi biết cần bay cao hơn vạch này
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
+        ctx.fillRect(sc.x - 28, peakY - 4, 56, 5);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ ĐỈNH ĐỚP', sc.x, peakY - 8);
+
+        // Khung cảnh báo nổi bật dưới mặt biển
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.92)';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.fillRect(warnX - 66, H - 90, 132, 24);
+        ctx.strokeRect(warnX - 66, H - 90, 132, 24);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(sc.type === 'WHALE' ? '⚠ CÁ VOI VỌT CAO!' : '⚠ CÁ MẬP ĐỚP CAO!', warnX, H - 74);
+
+        // Vòng sóng sủi bọt trắng lớn trên mặt nước tại vị trí cá sắp nhảy
+        ctx.fillStyle = '#ffffff';
+        for (let i = -3; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.arc(sc.x + i * 12, H - 46 + Math.sin(frameCount * 0.45 + i) * 3.5, 7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(sc.x, sc.y);
+    // Nghiêng nhẹ đầu cá theo hướng nhảy lên hoặc rơi xuống cho sinh động
+    const tiltAngle = Math.max(-0.35, Math.min(0.35, sc.vy * 0.02));
+    ctx.rotate(tiltAngle);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#000';
+
+    if (sc.type === 'SHARK') {
+        // CÁ MẬP ĐẠI DƯƠNG HÁ MIỆNG RĂNG NHỌN VƯƠN DÀI
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(-30, 48);
+        ctx.quadraticCurveTo(-32, -12, 0, -52); // Mũi cá mập nhọn vươn cao
+        ctx.quadraticCurveTo(32, -12, 30, 48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Vây ngực hai bên
+        ctx.beginPath();
+        ctx.moveTo(-26, 8);
+        ctx.lineTo(-46, 26);
+        ctx.lineTo(-24, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(26, 8);
+        ctx.lineTo(46, 26);
+        ctx.lineTo(24, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bụng trắng
+        ctx.fillStyle = '#f1f5f9';
+        ctx.beginPath();
+        ctx.moveTo(-16, 46);
+        ctx.quadraticCurveTo(0, -18, 16, 46);
+        ctx.closePath();
+        ctx.fill();
+
+        // Miệng đỏ há to & hàm răng trắng sắc nhọn
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.arc(0, -16, 16, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        for (let tx = -12; tx <= 8; tx += 5) {
+            ctx.beginPath();
+            ctx.moveTo(tx, -16);
+            ctx.lineTo(tx + 2.5, -24);
+            ctx.lineTo(tx + 5, -16);
+            ctx.fill();
+        }
+
+        // Mắt dữ tợn
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-17, -28, 5, 5);
+        ctx.fillRect(12, -28, 5, 5);
+    } else {
+        // CÁ VOI KHỔNG LỒ PHUN NƯỚC CAO
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath();
+        ctx.roundRect(-38, -44, 76, 88, [34, 34, 14, 14]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bụng sọc trắng
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(-22, -12, 44, 54);
+        ctx.strokeRect(-22, -12, 44, 54);
+
+        // Vòi nước phun cao lên đỉnh đầu
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.moveTo(0, -44);
+        ctx.lineTo(-22, -74);
+        ctx.lineTo(22, -74);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ Đại Bàng Săn Mồi lao từ trên trời xuống ở Level 2
+ */
+function drawEagle(ctx, eg) {
+    // Cảnh báo sớm khi đại bàng chuẩn bị lao từ góc phải trên xuống
+    if (eg.x > W - 180 && eg.y < 140) {
+        ctx.save();
+        const warnX = Math.min(W - 80, eg.x);
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.92)';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.fillRect(warnX - 58, 48, 116, 22);
+        ctx.strokeRect(warnX - 58, 48, 116, 22);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('🦅 ĐẠI BÀNG LAO!', warnX, 63);
+        ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(eg.x, eg.y);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+
+    const wingY = Math.sin(eg.wingPhase) * 14;
+
+    // Cánh nâu sải rộng
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(22, -16 + wingY);
+    ctx.lineTo(8, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Thân đại bàng
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 10, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Đầu trắng (Bald Eagle) & Mỏ vàng quặp
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-18, 3, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(-25, 0);
+    ctx.lineTo(-35, 6);
+    ctx.lineTo(-24, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Mắt đỏ rực
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-22, 0, 4, 4);
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ Tín Hiệu Cảnh Báo Đỏ & Tên Lửa Phóng Tới ở Level 3
+ */
+function drawMissileAndWarning(ctx, ms) {
+    if (ms.state === 'WARNING') {
+        // Hiển thị tâm ngắm cảnh báo nhấp nháy ở mép phải màn hình
+        if (Math.floor(ms.warningTimer / 5) % 2 === 0) {
+            ctx.save();
+            // Đường tia laser khóa mục tiêu
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(0, ms.y);
+            ctx.lineTo(W, ms.y);
+            ctx.stroke();
+
+            // Hộp cảnh báo đỏ bên phải
+            ctx.fillStyle = '#dc2626';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([]);
+            ctx.fillRect(W - 148, ms.y - 20, 138, 40);
+            ctx.strokeRect(W - 148, ms.y - 20, 138, 40);
+
+            ctx.fillStyle = '#fef08a';
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚠ TÊN LỬA TỚI!', W - 79, ms.y - 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText(`NÉ NGAY! (${(ms.warningTimer / 60).toFixed(1)}s)`, W - 79, ms.y + 12);
+            ctx.restore();
+        }
+        return;
+    }
+
+    // Vẽ quả tên lửa đang lao tới
+    ctx.save();
+    ctx.translate(ms.x, ms.y);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+
+    // Lửa đuôi tên lửa
+    const flameLen = 18 + Math.random() * 16;
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(28, -6);
+    ctx.lineTo(28 + flameLen, 0);
+    ctx.lineTo(28, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Thân tên lửa trắng-đỏ
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(-18, -8, 44, 16);
+    ctx.strokeRect(-18, -8, 44, 16);
+
+    // Sọc đỏ thân tên lửa & chữ USA
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-4, -8, 10, 16);
+
+    // Đầu đạn nhọn màu đỏ
+    ctx.beginPath();
+    ctx.moveTo(-18, -8);
+    ctx.lineTo(-34, 0);
+    ctx.lineTo(-18, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cánh đuôi tên lửa
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(16, -8);
+    ctx.lineTo(26, -16);
+    ctx.lineTo(26, -8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(16, 8);
+    ctx.lineTo(26, 16);
+    ctx.lineTo(26, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ Súng Phòng Không Bắn Xéo Góc (Từ dưới lên hoặc từ trên xuống) ở Level 3
+ */
+function drawDiagonalGunAndBullets(ctx, dg) {
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#000';
+
+    // 1. Vẽ tia laser cảnh báo đường bắn xéo góc trước 1.2 giây
+    if (dg.state === 'WARNING') {
+        const blink = Math.floor(dg.warningTimer / 4) % 2 === 0;
+        ctx.save();
+        ctx.strokeStyle = blink ? 'rgba(250, 204, 21, 0.85)' : 'rgba(239, 68, 68, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath();
+        ctx.moveTo(dg.turretX, dg.turretY);
+        ctx.lineTo(dg.turretX + Math.cos(dg.angle) * 950, dg.turretY + Math.sin(dg.angle) * 950);
+        ctx.stroke();
+
+        // Hộp cảnh báo hướng súng xéo góc
+        ctx.setLineDash([]);
+        const boxX = W - 190;
+        const boxY = dg.fromBottom ? H - 108 : 56;
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(boxX, boxY, 176, 40);
+        ctx.strokeRect(boxX, boxY, 176, 40);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        const dirLabel = dg.fromBottom ? '↗ SÚNG BẮN XÉO LÊN!' : '↘ SÚNG BẮN XÉO XUỐNG!';
+        ctx.fillText(dirLabel, boxX + 88, boxY + 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`BẮN SAU: ${(dg.warningTimer / 60).toFixed(1)}s`, boxX + 88, boxY + 31);
+        ctx.restore();
+    }
+
+    // 2. Vẽ ụ pháo phòng không xoay nòng theo góc xéo
+    ctx.save();
+    ctx.translate(dg.turretX, dg.turretY);
+
+    // Đế pháo
+    ctx.fillStyle = '#334155';
+    if (dg.fromBottom) {
+        ctx.fillRect(-22, -6, 44, 18);
+        ctx.strokeRect(-22, -6, 44, 18);
+    } else {
+        ctx.fillRect(-22, -12, 44, 18);
+        ctx.strokeRect(-22, -12, 44, 18);
+    }
+
+    // Tháp pháo tròn & Nòng súng đôi xoay theo góc xéo
+    ctx.rotate(dg.angle);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, -6, 38, 5);
+    ctx.strokeRect(0, -6, 38, 5);
+    ctx.fillRect(0, 1, 38, 5);
+    ctx.strokeRect(0, 1, 38, 5);
+
+    // Đầu nòng pháo đỏ cam
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(34, -7, 6, 14);
+    ctx.strokeRect(34, -7, 6, 14);
+
+    ctx.restore();
+
+    // Vòm tháp pháo
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(dg.turretX, dg.turretY, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. Vẽ loạt đạn pháo sáng bay xéo góc
+    dg.bullets.forEach(b => {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(dg.angle);
+
+        // Đuôi lửa đạn xéo
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(-24, -4, 18, 8);
+
+        // Đầu đạn pháo sáng vàng rực
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.roundRect(-8, -5, 22, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    });
+
+    ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 6. PHÔNG NỀN CHUYỂN TIẾP 3 MÀN CHƠI (VIỆT NAM 1975 -> VƯỢT BIỂN -> MỸ 1975)
+ * ============================================================================
+ */
+const clouds = [
+    { x: 120, y: 82, w: 110, speed: 0.35 },
+    { x: 450, y: 115, w: 135, speed: 0.25 },
+    { x: 780, y: 70, w: 95, speed: 0.4 }
+];
+
+const stars = Array.from({ length: 40 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * (H * 0.55),
+    size: Math.random() > 0.7 ? 3 : 2,
+    blinkOffset: Math.random() * 100
+}));
+
+let bgScroll = 0;
+
+function drawBackground(ctx) {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+
+    if (currentLevel === 1) {
+        // LEVEL 1: Hoàng hôn Sài Gòn - Việt Nam 1975
+        skyGrad.addColorStop(0, '#3b4278');
+        skyGrad.addColorStop(0.5, '#c2593f');
+        skyGrad.addColorStop(1, '#f59e0b');
+    } else if (currentLevel === 2) {
+        // LEVEL 2: Bầu trời đại dương xanh biếc & nắng gió
+        skyGrad.addColorStop(0, '#0284c7');
+        skyGrad.addColorStop(0.6, '#38bdf8');
+        skyGrad.addColorStop(1, '#bae6fd');
+    } else {
+        // LEVEL 3: Đêm đô thị nước Mỹ thập niên 1970
+        skyGrad.addColorStop(0, '#090d16');
+        skyGrad.addColorStop(0.55, '#1e293b');
+        skyGrad.addColorStop(1, '#475569');
+    }
+
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Vẽ sao lấp lánh (Rõ nhất ở Level 3 và mờ ở Level 1)
+    if (currentLevel !== 2) {
+        stars.forEach(s => {
+            const alpha = (currentLevel === 3 ? 0.65 : 0.3) * Math.abs(Math.sin((frameCount + s.blinkOffset) * 0.03));
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.fillRect(s.x, s.y, s.size, s.size);
+        });
+    }
+
+    // Mây trôi
+    clouds.forEach(c => {
+        if (gameState === 'PLAYING') c.x -= c.speed;
+        if (c.x + c.w < -20) c.x = W + 40;
+        ctx.fillStyle = currentLevel === 2 ? 'rgba(255, 255, 255, 0.75)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.fillRect(c.x, c.y, c.w, 18);
+        ctx.fillRect(c.x + 16, c.y - 10, c.w - 32, 10);
+    });
+
+    if (gameState === 'PLAYING') bgScroll = (bgScroll + 0.7) % W;
+    for (let offset = -bgScroll; offset < W; offset += W) {
+        drawStageBackdrop(ctx, offset, currentLevel);
+    }
+
+    // Mặt nước / Mặt biển phía dưới cùng
+    ctx.fillStyle = currentLevel === 2 ? '#0369a1' : '#0f172a';
+    ctx.fillRect(0, H - 48, W, 48);
+
+    // Sóng biển nhấp nhô (Đặc biệt cuộn sóng mạnh ở Level 2)
+    ctx.fillStyle = currentLevel === 2 ? '#38bdf8' : '#1e40af';
+    for (let wx = 0; wx < W; wx += 48) {
+        const waveShift = (wx - frameCount * (currentLevel === 2 ? 2.4 : 1.2)) % W;
+        const drawX = waveShift < 0 ? waveShift + W : waveShift;
+        const waveY = H - 48 + Math.sin(frameCount * 0.1 + wx) * 4;
+        ctx.fillRect(drawX, waveY, 28, 5);
+    }
+}
+
+function drawStageBackdrop(ctx, offsetX, lv) {
+    const baseY = H - 48;
+
+    if (lv === 1) {
+        // Phông nền Việt Nam 1975: Cầu sắt Long Biên & Đài Hoa Sen Hồng (Giống hình Demo)
+        ctx.fillStyle = '#451a03';
+        const silhouettes = [[30, 60, 40], [90, 80, 35], [220, 70, 45], [400, 90, 38], [620, 65, 50], [800, 75, 42]];
+        silhouettes.forEach(([bx, bh, bw]) => ctx.fillRect(offsetX + bx, baseY - bh, bw, bh));
+
+        // Nhịp cầu sắt Long Biên
+        ctx.strokeStyle = '#5c2d16';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+            const sx = offsetX + 20 + i * 85;
+            ctx.moveTo(sx, baseY - 22);
+            ctx.lineTo(sx + 42, baseY - 66);
+            ctx.lineTo(sx + 85, baseY - 22);
+        }
+        ctx.stroke();
+
+        // Đài Hoa Sen Hồng đặc trưng như trong hình Demo
+        const lotusX = offsetX + 540;
+        ctx.fillStyle = '#f472b6';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        for (let p = -2; p <= 2; p++) {
+            ctx.beginPath();
+            ctx.ellipse(lotusX + p * 11, baseY - 18, 10, 24, p * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+    } else if (lv === 2) {
+        // Phông nền Vượt Biển: Các hòn đảo hoang sơ & rặng dừa phía xa
+        ctx.fillStyle = '#0f766e';
+        ctx.beginPath();
+        ctx.arc(offsetX + 220, baseY, 75, Math.PI, 0);
+        ctx.arc(offsetX + 680, baseY, 95, Math.PI, 0);
+        ctx.fill();
+
+    } else if (lv === 3) {
+        // Phông nền Nước Mỹ 1975: Skyline New York, Cầu Cổng Vàng & Tượng Nữ Thần Tự Do phía xa
+        ctx.fillStyle = '#1e293b';
+        const usSkyline = [
+            [20, 120, 42], [75, 155, 38], [130, 95, 44], [240, 140, 40],
+            [360, 110, 48], [480, 165, 36], [560, 125, 45]
+        ];
+        usSkyline.forEach(([bx, bh, bw]) => ctx.fillRect(offsetX + bx, baseY - bh, bw, bh));
+
+        // Cầu Cổng Vàng phía xa
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(offsetX + 710, baseY - 135, 14, 135);
+        ctx.fillRect(offsetX + 830, baseY - 110, 12, 110);
+        ctx.fillRect(offsetX + 660, baseY - 45, 220, 6);
+
+        // Bóng Tượng Nữ Thần Tự Do
+        ctx.fillStyle = '#115e59';
+        ctx.fillRect(offsetX + 900, baseY - 125, 22, 125);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(offsetX + 898, baseY - 142, 7, 7);
+    }
+}
+
+/**
+ * ============================================================================
+ * 7. CẬP NHẬT LOGIC GAME & KIỂM TRA VA CHẠM
+ * ============================================================================
+ */
+function checkRectOverlap(r1, r2) {
+    return (
+        r1.x < r2.x + r2.w &&
+        r1.x + r1.w > r2.x &&
+        r1.y < r2.y + r2.h &&
+        r1.y + r1.h > r2.y
+    );
+}
+
+function updateGame() {
+    frameCount++;
+    helicopter.update();
+
+    // Cập nhật hạt khói
+    for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const p = smokeParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.size += 0.22;
+        p.alpha -= 0.024;
+        if (p.alpha <= 0) smokeParticles.splice(i, 1);
+    }
+
+    // Cập nhật tia nước bắn lên khi cá mập nhảy
+    for (let i = waterSplashes.length - 1; i >= 0; i--) {
+        const sp = waterSplashes[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.25;
+        sp.life--;
+        if (sp.life <= 0) waterSplashes.splice(i, 1);
+    }
+
+    if (gameState !== 'PLAYING') return;
+
+    const cfg = LEVEL_CONFIG[currentLevel];
+    const diffSpeedMod = difficultyMode === 'EASY' ? -0.45 : (difficultyMode === 'HARD' ? 0.55 : 0);
+    const currentSpeed = cfg.speed + diffSpeedMod;
+
+    // Sinh chướng ngại vật định kỳ (kèm khoảng giãn cách bổ sung khi có cá mập/đại bàng)
+    obstacleTimer++;
+    if (obstacleTimer >= cfg.spawnInterval + nextSpawnDelayBonus) {
+        obstacleTimer = 0;
+        nextSpawnDelayBonus = 0;
+        spawnStageObstacle();
+    }
+
+    const hitboxes = helicopter.getHitboxes();
+
+    // 1. Cập nhật Tòa nhà / Mỏm đá
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.x -= currentSpeed;
+
+        const topBox = { x: obs.x + 10, y: 0, w: obs.width - 20, h: obs.topHeight - 6 };
+        const bottomBox = { x: obs.x + 10, y: obs.bottomY + 6, w: obs.width - 20, h: obs.bottomHeight };
+
+        for (const hb of hitboxes) {
+            if (checkRectOverlap(hb, topBox) || checkRectOverlap(hb, bottomBox)) {
+                triggerGameOver(`Đâm sầm vào ${obs.label}!`);
+                return;
+            }
+        }
+
+        // Ghi điểm khi vượt qua vật cản
+        if (!obs.passed && obs.x + obs.width < helicopter.x - 20) {
+            obs.passed = true;
+            registerScorePoint();
+        }
+
+        if (obs.x + obs.width < -80) {
+            obstacles.splice(i, 1);
+        }
+    }
+
+    // 2. Cập nhật Cá Mập nhảy vọt từ mặt nước lên đớp (Level 2)
+    for (let i = seaCreatures.length - 1; i >= 0; i--) {
+        const sc = seaCreatures[i];
+        sc.x -= currentSpeed;
+
+        // Kích hoạt nhảy từ khoảng cách ~385px để đỉnh quỹ đạo rơi đúng vào tầm bay của trực thăng
+        if (!sc.triggered && sc.x < helicopter.x + 385) {
+            sc.triggered = true;
+            sfx.playSplash();
+            helicopter.setEmotion('STARTLED', 65);
+
+            // Tạo hiệu ứng nước biển bắn tung tóe mạnh mẽ khi cá mập phóng vọt lên cao
+            for (let k = 0; k < 18; k++) {
+                waterSplashes.push({
+                    x: sc.x + (Math.random() * 44 - 22),
+                    y: H - 45,
+                    vx: (Math.random() - 0.5) * 6.5,
+                    vy: -4.5 - Math.random() * 6.5,
+                    life: 34
+                });
+            }
+        }
+
+        if (sc.triggered) {
+            sc.y += sc.vy;
+            sc.vy += sc.gravity;
+        }
+
+        const creatureBox = { x: sc.x - 19, y: sc.y - 34, w: 38, h: 68 };
+        for (const hb of hitboxes) {
+            if (checkRectOverlap(hb, creatureBox)) {
+                triggerGameOver('Cá mập đại dương phóng vọt lên đớp trúng!');
+                return;
+            }
+        }
+
+        // Thưởng +1 điểm khi né thành công đợt cá mập
+        if (!sc.passed && sc.x < helicopter.x - 36) {
+            sc.passed = true;
+            registerScorePoint();
+        }
+
+        if (sc.x < -80 || (sc.triggered && sc.y > H + 80)) {
+            seaCreatures.splice(i, 1);
+        }
+    }
+
+    // 3. Cập nhật Đại Bàng bổ nhào (Level 2)
+    for (let i = eagles.length - 1; i >= 0; i--) {
+        const eg = eagles[i];
+        if (!eg.warned && eg.x < W - 10) {
+            eg.warned = true;
+            sfx.playEagleScreech();
+            helicopter.setEmotion('STARTLED', 45);
+        }
+        eg.x += eg.vx;
+        eg.y += eg.vy;
+        eg.wingPhase += 0.35;
+
+        const eagleBox = { x: eg.x - 15, y: eg.y - 7, w: 30, h: 14 };
+        for (const hb of hitboxes) {
+            if (checkRectOverlap(hb, eagleBox)) {
+                triggerGameOver('Bị đại bàng biển bổ nhào quắp rụng!');
+                return;
+            }
+        }
+
+        // Thưởng +1 điểm khi né thành công đại bàng
+        if (!eg.passed && eg.x < helicopter.x - 36) {
+            eg.passed = true;
+            registerScorePoint();
+        }
+
+        if (eg.x < -80 || eg.y > H + 50) {
+            eagles.splice(i, 1);
+        }
+    }
+
+    // 4. Cập nhật Tên Lửa có cảnh báo laser & còi trước 1.2 giây (Level 3)
+    for (let i = missiles.length - 1; i >= 0; i--) {
+        const ms = missiles[i];
+        if (ms.state === 'WARNING') {
+            ms.warningTimer--;
+            // Khóa theo độ cao của người chơi trong nửa đầu thời gian cảnh báo
+            if (ms.warningTimer > 30) {
+                ms.y += (helicopter.y + 10 - ms.y) * 0.08;
+            }
+            if (ms.warningTimer % 20 === 0 && ms.warningTimer > 0) {
+                sfx.playMissileBeep();
+            }
+            if (ms.warningTimer <= 0) {
+                ms.state = 'ACTIVE';
+                sfx.playMissileLaunch();
+            }
+        } else {
+            ms.x += ms.vx;
+
+            // Khói trắng đuôi tên lửa
+            if (frameCount % 2 === 0) {
+                smokeParticles.push({
+                    x: ms.x + 28,
+                    y: ms.y + (Math.random() * 6 - 3),
+                    vx: 1.5,
+                    vy: (Math.random() - 0.5) * 0.8,
+                    size: 6 + Math.random() * 5,
+                    color: 'rgba(226, 232, 240,',
+                    alpha: 0.8
+                });
+            }
+
+            const missileBox = { x: ms.x - 26, y: ms.y - 6, w: 46, h: 12 };
+            for (const hb of hitboxes) {
+                if (checkRectOverlap(hb, missileBox)) {
+                    triggerGameOver('Trúng tên lửa tầm nhiệt tại bầu trời Mỹ!');
+                    return;
+                }
+            }
+
+            if (!ms.passed && ms.x < helicopter.x - 40) {
+                ms.passed = true;
+                registerScorePoint();
+            }
+
+            if (ms.x < -100) {
+                missiles.splice(i, 1);
+            }
+        }
+    }
+
+    // 5. Cập nhật Súng Phòng Không Bắn Xéo Góc từ dưới lên hoặc từ trên xuống (Level 3)
+    for (let i = diagonalGuns.length - 1; i >= 0; i--) {
+        const dg = diagonalGuns[i];
+        if (dg.state === 'WARNING') {
+            dg.warningTimer--;
+            if (dg.warningTimer % 20 === 0 && dg.warningTimer > 0) {
+                sfx.playMissileBeep();
+            }
+            if (dg.warningTimer <= 0) {
+                dg.state = 'FIRING';
+                sfx.playDiagonalGunShot();
+                // Bắn loạt 3 viên đạn pháo sáng nối đuôi nhau theo góc xéo đã cảnh báo
+                for (let b = 0; b < 3; b++) {
+                    dg.bullets.push({
+                        x: dg.turretX - Math.cos(dg.angle) * (b * 42),
+                        y: dg.turretY - Math.sin(dg.angle) * (b * 42)
+                    });
+                }
+            }
+        } else {
+            dg.turretX -= currentSpeed * 0.5;
+            for (let b = dg.bullets.length - 1; b >= 0; b--) {
+                const bul = dg.bullets[b];
+                bul.x += dg.vx;
+                bul.y += dg.vy;
+
+                const bulletBox = { x: bul.x - 8, y: bul.y - 8, w: 16, h: 16 };
+                for (const hb of hitboxes) {
+                    if (checkRectOverlap(hb, bulletBox)) {
+                        const dirText = dg.fromBottom ? 'từ dưới bắn xéo lên' : 'từ trên bắn xéo xuống';
+                        triggerGameOver(`Trúng đạn súng phòng không ${dirText}!`);
+                        return;
+                    }
+                }
+            }
+
+            const lastBullet = dg.bullets[dg.bullets.length - 1];
+            if (!dg.passed && lastBullet && lastBullet.x < helicopter.x - 45) {
+                dg.passed = true;
+                registerScorePoint();
+            }
+
+            if (lastBullet && (lastBullet.x < -120 || lastBullet.y < -120 || lastBullet.y > H + 120)) {
+                diagonalGuns.splice(i, 1);
+            }
+        }
+    }
+}
+
+/**
+ * ============================================================================
+ * 8. RENDER TOÀN BỘ KHUNG HÌNH
+ * ============================================================================
+ */
+function renderGame() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Vẽ bầu trời & cảnh nền theo Level
+    drawBackground(ctx);
+
+    // 2. Vẽ các công trình / mỏm đá
+    obstacles.forEach(obs => {
+        drawLandmarkBuilding(ctx, obs.topType, obs.x, 0, obs.width, obs.topHeight, true);
+        drawLandmarkBuilding(ctx, obs.bottomType, obs.x, obs.bottomY, obs.width, obs.bottomHeight, false);
+    });
+
+    // 3. Vẽ Cá mập & tia nước bắn
+    seaCreatures.forEach(sc => drawSeaCreature(ctx, sc));
+    waterSplashes.forEach(sp => {
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(sp.x, sp.y, 4, 4);
+    });
+
+    // 4. Vẽ Đại bàng săn mồi
+    eagles.forEach(eg => drawEagle(ctx, eg));
+
+    // 5. Vẽ Cảnh báo & Tên lửa + Súng bắn xéo góc (Level 3)
+    missiles.forEach(ms => drawMissileAndWarning(ctx, ms));
+    diagonalGuns.forEach(dg => drawDiagonalGunAndBullets(ctx, dg));
+
+    // 6. Vẽ hạt khói
+    smokeParticles.forEach(p => {
+        ctx.fillStyle = `${p.color} ${p.alpha})`;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+    });
+
+    // 7. Vẽ Trực thăng & Nhân vật mặc áo 3 que đu càng
+    helicopter.draw(ctx);
+}
+
+function gameLoop() {
+    if (gameState !== 'PAUSED' && gameState !== 'LEVELUP') {
+        updateGame();
+        renderGame();
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+/**
+ * ============================================================================
+ * 9. ĐIỀU KHIỂN & SỰ KIỆN GIAO DIỆN
+ * ============================================================================
+ */
+function startGame(startLv = selectedStartLevel) {
+    sfx.init();
+    currentLevel = startLv;
+    // Khi người chơi chủ động ấn sang bất kỳ Level nào, điểm SCORE luôn bắt đầu từ 0 (00)
+    score = 0;
+    levelScoreOffset = startLv === 1 ? 0 : (startLv === 2 ? 10 : 22);
+
+    declinedNextLevel = 0;
+    pendingNextLevel = 0;
+    levelUpModal.classList.add('hidden');
+    obstacleTimer = 70;
+    nextSpawnDelayBonus = 0;
+    lv2WaveBag = [];
+    lv3WaveBag = [];
+    obstacles = [];
+    seaCreatures = [];
+    eagles = [];
+    missiles = [];
+    diagonalGuns = [];
+    smokeParticles = [];
+    waterSplashes = [];
+
+    currentScoreHud.textContent = formatScore(score);
+    bestScoreHud.textContent = formatScore(bestScore);
+    updateProgressHint();
+    showLevelBanner(currentLevel);
+
+    helicopter.reset();
+    gameState = 'PLAYING';
+    helicopter.flap();
+
+    startModal.classList.add('hidden');
+    gameOverModal.classList.add('hidden');
+    settingsModal.classList.add('hidden');
+}
+
+function triggerGameOver(reason) {
+    if (gameState === 'GAMEOVER') return;
+    gameState = 'GAMEOVER';
+    helicopter.emotion = 'CRASHED';
+    sfx.playCrash();
+
+    document.getElementById('crashReasonText').textContent = reason;
+    document.getElementById('finalScoreText').textContent = formatScore(score);
+    document.getElementById('finalBestText').textContent = formatScore(bestScore);
+
+    const medalDisplay = document.getElementById('medalDisplay');
+    const medalTitle = document.getElementById('medalTitle');
+    if (score >= 25) {
+        medalDisplay.textContent = '🗽';
+        medalTitle.textContent = 'TRÙM ĐU CÀNG NƯỚC MỸ';
+    } else if (score >= 15) {
+        medalDisplay.textContent = '🦈';
+        medalTitle.textContent = 'SÓI BIỂN VƯỢT ĐẠI DƯƠNG';
+    } else if (score >= 7) {
+        medalDisplay.textContent = '🥇';
+        medalTitle.textContent = 'TAY BÁM CÀNG KỲ CỰU';
+    } else {
+        medalDisplay.textContent = '🥉';
+        medalTitle.textContent = 'TÂN BINH ĐU CÀNG';
+    }
+
+    gameOverModal.classList.remove('hidden');
+}
+
+function handlePlayerAction(e) {
+    if (e && e.target && e.target.closest('button')) return;
+    sfx.init();
+    if (gameState === 'PLAYING') {
+        helicopter.flap();
+    } else if (gameState === 'START') {
+        startGame(selectedStartLevel);
+    }
+}
+
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (gameState === 'GAMEOVER') {
+            startGame(1);
+        } else {
+            handlePlayerAction();
+        }
+    } else if (e.code === 'KeyP' || e.code === 'Escape') {
+        togglePause();
+    } else if (e.code === 'KeyM') {
+        toggleMute();
+    }
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handlePlayerAction(e);
+});
+
+// Chọn màn ở Start Screen
+document.querySelectorAll('.start-lv-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        selectedStartLevel = parseInt(btn.dataset.startLv, 10);
+        currentLevel = selectedStartLevel;
+        document.querySelectorAll('.start-lv-btn').forEach(b => b.classList.remove('stage-chip-active'));
+        btn.classList.add('stage-chip-active');
+    });
+});
+
+// Chuyển nhanh màn chơi trên thanh HUD để người chơi tiện trải nghiệm
+document.querySelectorAll('.lv-jump-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lv = parseInt(btn.dataset.lv, 10);
+        selectedStartLevel = lv;
+        startGame(lv);
+    });
+});
+
+document.getElementById('goNextLevelBtn').addEventListener('click', () => resolveLevelUp(true));
+document.getElementById('stayLevelBtn').addEventListener('click', () => resolveLevelUp(false));
+
+document.getElementById('startBtn').addEventListener('click', () => startGame(selectedStartLevel));
+document.getElementById('restartBtn').addEventListener('click', () => startGame(1));
+document.getElementById('retrySameLevelBtn').addEventListener('click', () => startGame(currentLevel));
+document.getElementById('restartFromPauseBtn').addEventListener('click', () => startGame(1));
+
+function togglePause() {
+    if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        settingsModal.classList.remove('hidden');
+    } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        settingsModal.classList.add('hidden');
+    }
+}
+
+function toggleMute() {
+    sfx.enabled = !sfx.enabled;
+    document.getElementById('muteIconText').textContent = sfx.enabled ? '🔊' : '🔇';
+    const toggleSfxBtn = document.getElementById('toggleSfxBtn');
+    toggleSfxBtn.textContent = sfx.enabled ? 'BẬT' : 'TẮT';
+    toggleSfxBtn.className = sfx.enabled
+        ? 'bg-emerald-500 text-black px-3 py-1 rounded border-2 border-black font-bold'
+        : 'bg-rose-500 text-white px-3 py-1 rounded border-2 border-black font-bold';
+}
+
+document.getElementById('pauseBtn').addEventListener('click', togglePause);
+document.getElementById('resumeBtn').addEventListener('click', togglePause);
+document.getElementById('muteHudBtn').addEventListener('click', toggleMute);
+document.getElementById('toggleSfxBtn').addEventListener('click', toggleMute);
+
+const difficultyBtn = document.getElementById('difficultyBtn');
+difficultyBtn.addEventListener('click', () => {
+    const modes = ['EASY', 'NORMAL', 'HARD'];
+    const labels = { EASY: 'DỄ THỞ', NORMAL: 'CHUẨN', HARD: 'KHÓ NHẰN' };
+    const nextIdx = (modes.indexOf(difficultyMode) + 1) % modes.length;
+    difficultyMode = modes[nextIdx];
+    difficultyBtn.textContent = labels[difficultyMode];
+});
+
+window.onload = () => {
+    helicopter.reset();
+    gameLoop();
+};
+</script>
+</body>
+</html>
